@@ -1,0 +1,128 @@
+Execution Command:-
+/*pl-i@pli-HP-Pro-Tower-280-G9-PCI-Desktop-PC:~/SY-A3-53$ g++ min1.cpp -lGL -lGLU -lglut -lm -o min1
+pl-i@pli-HP-Pro-Tower-280-G9-PCI-Desktop-PC:~/SY-A3-53$ ./min1
+*/
+
+Code:-
+
+#include <GL/freeglut.h>
+#include <cmath>
+#include <cstdlib>
+#include <vector>
+#include <ctime>
+
+int maxDepth = 10;
+float angle = 25.0f;
+float sway = 0.0f;  // sway offset
+
+struct Flower {
+    float x, y;
+    float bloom; // 0 = not bloomed, 1 = fully bloomed
+};
+
+std::vector<Flower> flowers;
+
+// Recursive branch drawing with animation
+void drawBranch(float x1, float y1, float length, float theta, int depth) {
+    if (depth == 0) {
+        // Add flower if not already added
+        if (flowers.size() < 1000) {
+            Flower f = {x1, y1, 0.0f};
+            flowers.push_back(f);
+        }
+        return;
+    }
+
+    // sway effect
+    float swayOffset = sin(sway + depth) * 2.0f;
+
+    float x2 = x1 + length * cos((theta + swayOffset) * M_PI / 180.0);
+    float y2 = y1 + length * sin((theta + swayOffset) * M_PI / 180.0);
+
+    // Gradient coloring: brown to green
+    float t = (float)depth / maxDepth;
+    glColor3f(0.55f * t + 0.2f, 0.27f * t + 0.4f, 0.07f * t + 0.1f);
+
+    glLineWidth(depth);
+    glBegin(GL_LINES);
+    glVertex2f(x1, y1);
+    glVertex2f(x2, y2);
+    glEnd();
+
+    drawBranch(x2, y2, length * 0.7, theta + angle, depth - 1);
+    drawBranch(x2, y2, length * 0.7, theta - angle, depth - 1);
+}
+
+// Draw flowers gradually blooming
+void drawFlowers() {
+    for (auto &f : flowers) {
+        if (f.bloom < 1.0f) f.bloom += 0.01f; // bloom gradually
+        glPushMatrix();
+        glTranslatef(f.x, f.y, 0);
+        glColor3f((rand() % 100) / 100.0f, (rand() % 100) / 100.0f, 1.0f - f.bloom); // colorful
+        glutSolidSphere(0.02f * f.bloom, 10, 10);
+        glPopMatrix();
+    }
+}
+
+// Background gradient
+void drawBackground() {
+    glBegin(GL_QUADS);
+    glColor3f(0.5f, 0.8f, 1.0f); // top sky
+    glVertex2f(-1, 1);
+    glVertex2f(1, 1);
+    glColor3f(1.0f, 0.9f, 0.7f); // horizon
+    glVertex2f(1, -1);
+    glVertex2f(-1, -1);
+    glEnd();
+}
+
+// Display callback
+void display() {
+    glClear(GL_COLOR_BUFFER_BIT);
+    drawBackground();
+    drawBranch(0.0f, -1.0f, 0.4f, 90.0f, maxDepth);
+    drawFlowers();
+    glutSwapBuffers();
+}
+
+// Timer for animation
+void timer(int = 0) {
+    sway += 0.02f; // sway increment
+    glutPostRedisplay();
+    glutTimerFunc(33, timer, 0);
+}
+
+// Keyboard to adjust depth
+void keyboard(unsigned char key, int, int) {
+    if (key == '+') maxDepth++;
+    if (key == '-') maxDepth--;
+    if (maxDepth < 1) maxDepth = 1;
+    if (maxDepth > 15) maxDepth = 15;
+    flowers.clear(); // reset flowers
+    glutPostRedisplay();
+}
+
+// Initialization
+void init() {
+    glClearColor(1,1,1,1);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluOrtho2D(-1, 1, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    srand(time(0));
+}
+
+// Main function
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
+    glutInitWindowSize(800, 800);
+    glutCreateWindow("Animated Fractal Tree with Flowers");
+    init();
+    glutDisplayFunc(display);
+    glutKeyboardFunc(keyboard);
+    glutTimerFunc(33, timer, 0);
+    glutMainLoop();
+    return 0;
+}
